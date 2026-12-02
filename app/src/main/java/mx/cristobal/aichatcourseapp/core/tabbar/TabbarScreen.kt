@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.ui.NavDisplay
 import kotlinx.serialization.Serializable
+import mx.cristobal.aichatcourseapp.core.avatar.CreateAvatarScreen
 import mx.cristobal.aichatcourseapp.core.chats.ChatDetailScreen
 import mx.cristobal.aichatcourseapp.core.chats.ChatListScreen
 import mx.cristobal.aichatcourseapp.core.explore.ExploreScreen
@@ -45,6 +46,8 @@ sealed interface Route : NavKey {
     data class ChatDetail(val chatId: String) : Route
     @Serializable
     data object Profile : Route
+    @Serializable
+    data object CreateAvatar : Route
 }
 
 data class BottomNavItem(
@@ -125,7 +128,18 @@ fun MainView() {
                     ChatDetailScreen(chatId = key.chatId)
                 }
                 entry<Route.Profile> {
-                    ProfileScreen()
+                    ProfileScreen(
+                        onCreateAvatar = {
+                            backStack.add(Route.CreateAvatar)
+                        }
+                    )
+                }
+                entry<Route.CreateAvatar> {
+                    CreateAvatarScreen(
+                        onAvatarCreated = {
+                            backStack.removeLastOrNull()
+                        }
+                    )
                 }
             }
         )
@@ -175,6 +189,7 @@ fun MainTopAppBar(
         is Route.Chats -> "Chats"
         is Route.ChatDetail -> "Chat"
         is Route.Profile -> "Profile"
+        is Route.CreateAvatar -> "Create Avatar"
     }
 
     LargeTopAppBar(

@@ -2,19 +2,22 @@ package mx.cristobal.aichatcourseapp.services.avatar.models
 
 import android.os.Parcelable
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.SerialName
 import java.util.Date
 
 @Parcelize
 data class AvatarModel(
-    val avatarId: String,
-    val name: String?,
-    val characterOption : CharacterOption?,
-    val characterAction : CharacterAction?,
-    val characterLocation : CharacterLocation?,
-    val profileImageName: String?,
-    val authorIdval : String?,
-    val dateCreatedval : Date?,
-    val clickCountval : Int?
+    val avatarId: String = "",
+    val name: String? = null,
+    val characterOption : CharacterOption? = null,
+    val characterAction : CharacterAction? = null,
+    val characterLocation : CharacterLocation? = null,
+
+    @SerialName("profile_image_name")
+    val profileImageName: String? = null,
+    val authorIdval : String? = null,
+    val dateCreatedval : Date? = null,
+    val clickCountval : Int? = null
 ) : Parcelable {
     companion object {
 

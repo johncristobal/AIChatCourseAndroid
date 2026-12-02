@@ -81,6 +81,7 @@ dependencies {
 
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation(libs.firebase.auth)
+    implementation("com.google.firebase:firebase-firestore")
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.google.id)

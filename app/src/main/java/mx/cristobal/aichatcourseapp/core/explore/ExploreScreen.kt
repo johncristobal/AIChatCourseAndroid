@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,17 +42,21 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.cristobal.aichatcourseapp.components.ImageLoaderView
 import mx.cristobal.aichatcourseapp.components.views.CustomListCellView
 import mx.cristobal.aichatcourseapp.services.avatar.models.AvatarModel
 import mx.cristobal.aichatcourseapp.services.avatar.models.CharacterOption
+import mx.cristobal.aichatcourseapp.services.avatar.services.remote.AvatarViewModel
 import mx.cristobal.aichatcourseapp.ui.theme.AIChatCourseAppTheme
 import mx.cristobal.aichatcourseapp.utils.Constants
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExploreScreen(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    avatarViewModel: AvatarViewModel = hiltViewModel(),
 ) {
     val gradientBrush = Brush.verticalGradient(
         colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.3f), Color.Black.copy(alpha = 0.4f))
@@ -60,7 +65,7 @@ fun ExploreScreen(
     // Brush.horizontalGradient - gradiente horizontal de izq a der
     // Brush.linearGradient - gradiente lineal de esquina a esquina
 
-    val featuerdItems = rememberSaveable { AvatarModel.mocks }
+    val featuerdItems = avatarViewModel.featuredAvatars.collectAsStateWithLifecycle().value
     var selection: AvatarModel? by rememberSaveable { mutableStateOf(null) }
     val pagerFeaturedState = rememberPagerState(
         pageCount = { featuerdItems.count() }

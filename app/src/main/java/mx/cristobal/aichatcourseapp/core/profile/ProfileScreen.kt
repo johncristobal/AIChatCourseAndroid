@@ -33,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import mx.cristobal.aichatcourseapp.services.avatar.services.remote.AvatarRepository
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import mx.cristobal.aichatcourseapp.R
 import mx.cristobal.aichatcourseapp.components.views.CustomListCellView
@@ -46,6 +47,7 @@ import mx.cristobal.aichatcourseapp.ui.theme.AIChatCourseAppTheme
 fun ProfileScreen(
     userViewModel: UserViewModel = hiltViewModel(),
     avatarViewModel: AvatarViewModel = hiltViewModel(),
+    onCreateAvatar: () -> Unit = {}
 ) {
     val currentUser by userViewModel.currentUser.collectAsStateWithLifecycle()
     val firebaseUser by userViewModel.firebaseUser.collectAsStateWithLifecycle()
@@ -120,7 +122,7 @@ fun ProfileScreen(
             Image(
                 modifier = Modifier
                     .size(44.dp)
-                    .clickable { },
+                    .clickable { onCreateAvatar() },
                 painter = painterResource(id = R.drawable.ai_icon),
                 contentDescription = "AI icon",
             )
@@ -177,7 +179,9 @@ private fun ProfileScreenPreview() {
                 BillingRepository(LocalContext.current),
                 AuthRepository(LocalContext.current)
             ),
-            avatarViewModel = AvatarViewModel()
+            avatarViewModel = AvatarViewModel(
+                avatarRepository = AvatarRepository(LocalContext.current)
+            )
         )
     }
 }
