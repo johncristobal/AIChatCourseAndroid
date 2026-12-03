@@ -42,7 +42,7 @@ class AvatarRepository @Inject constructor(
 
     suspend fun getPopularAvatars(): List<AvatarModel> {
         val snapshot = collection
-            .orderBy("clickCountval", Query.Direction.DESCENDING)
+            .orderBy("click_count", Query.Direction.DESCENDING)
             .limit(200)
             .get()
             .await()
@@ -51,7 +51,7 @@ class AvatarRepository @Inject constructor(
 
     suspend fun getAvatarsForCategory(category: CharacterOption): List<AvatarModel> {
         val snapshot = collection
-            .whereEqualTo("characterOption", category.name)
+            .whereEqualTo("character_option", category.name)
             .limit(200)
             .get()
             .await()
@@ -60,8 +60,8 @@ class AvatarRepository @Inject constructor(
 
     suspend fun getAvatarsForAuthor(userId: String): List<AvatarModel> {
         val snapshot = collection
-            .whereEqualTo("authorIdval", userId)
-            .orderBy("dateCreatedval", Query.Direction.DESCENDING)
+            .whereEqualTo("author_id", userId)
+            .orderBy("date_created", Query.Direction.DESCENDING)
             .get()
             .await()
         return snapshot.toObjects(AvatarModel::class.java)
@@ -74,7 +74,7 @@ class AvatarRepository @Inject constructor(
 
     suspend fun removeAuthorIdFromAvatar(avatarId: String) {
         collection.document(avatarId)
-            .update("authorIdval", FieldValue.delete())
+            .update("author_id", FieldValue.delete())
             .await()
     }
 
@@ -91,7 +91,7 @@ class AvatarRepository @Inject constructor(
 
     suspend fun incrementAvatarCount(id: String) {
         collection.document(id)
-            .update("clickCountval", FieldValue.increment(1))
+            .update("click_count", FieldValue.increment(1))
             .await()
     }
 }
