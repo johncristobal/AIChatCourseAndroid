@@ -10,6 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -57,9 +58,8 @@ class BillingRepository @Inject constructor(
     override fun onBillingSetupFinished(billingResult: BillingResult) {
         Log.d(TAG, "onBillingSetupFinished code: ${billingResult.responseCode}, message: ${billingResult.debugMessage}")
         if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-            // Query both Subscriptions and In-App products
-            queryProducts(listOf("premium_monthly"), BillingClient.ProductType.SUBS)
-            queryProducts(listOf("premium_monthly"), BillingClient.ProductType.INAPP)
+            // Query all subscription products in one call
+            queryProducts(listOf("premium_monthly", "premium_yearly"), BillingClient.ProductType.SUBS)
             queryPurchases()
         }
     }
@@ -88,12 +88,11 @@ class BillingRepository @Inject constructor(
         client.queryProductDetailsAsync(params) { billingResult, queryResult ->
             Log.d(TAG, "queryProductDetailsAsync ($productType) code: ${billingResult.responseCode}, count: ${queryResult.productDetailsList?.size ?: 0}")
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                val currentList = _productDetails.value.toMutableList()
                 val newItems = queryResult.productDetailsList ?: emptyList()
                 val newIds = newItems.map { it.productId }.toSet()
-                currentList.removeAll { it.productId in newIds }
-                currentList.addAll(newItems)
-                _productDetails.value = currentList
+                _productDetails.update { current ->
+                    current.filterNot { it.productId in newIds } + newItems
+                }
             }
         }
     }
@@ -159,6 +158,11 @@ class BillingRepository @Inject constructor(
             Log.d(TAG, "queryPurchasesAsync code: ${billingResult.responseCode}, active purchases: ${purchaseList.size}")
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                 _purchases.value = purchaseList
+                for (purchase in purchaseList) {
+                    if (!purchase.isAcknowledged && purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+                        handlePurchase(purchase)
+                    }
+                }
             }
         }
     }

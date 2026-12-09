@@ -49,6 +49,24 @@ class UserViewModel @Inject constructor(
     val productDetails: StateFlow<List<ProductDetails>> = billingRepository.productDetails
     val purchases: StateFlow<List<Purchase>> = billingRepository.purchases
 
+    val hasActiveSubscription: StateFlow<Boolean> = billingRepository.purchases
+        .map { purchaseList ->
+            purchaseList.any { purchase ->
+                purchase.purchaseState == Purchase.PurchaseState.PURCHASED
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    fun isProductPurchased(productId: String): Boolean {
+        return purchases.value.any { purchase ->
+            purchase.products.contains(productId) && purchase.purchaseState == Purchase.PurchaseState.PURCHASED
+        }
+    }
+
     private val _signInError = MutableStateFlow<String?>(null)
     val signInError: StateFlow<String?> = _signInError.asStateFlow()
 
