@@ -35,6 +35,7 @@ class AvatarRepository @Inject constructor(
     }
 
     suspend fun getFeaturedAvatars(): List<AvatarModel> {
+//        throw Exception("Unable to fetch featured avatars from server.")
         val snapshot = collection.limit(50).get().await()
         val avatars = snapshot.toObjects(AvatarModel::class.java)
         return avatars.shuffled().take(5)

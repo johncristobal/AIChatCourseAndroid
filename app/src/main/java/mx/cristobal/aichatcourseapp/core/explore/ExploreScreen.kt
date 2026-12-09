@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -65,18 +66,14 @@ fun ExploreScreen(
     // Brush.horizontalGradient - gradiente horizontal de izq a der
     // Brush.linearGradient - gradiente lineal de esquina a esquina
 
-    val featuerdItems = avatarViewModel.featuredAvatars.collectAsStateWithLifecycle().value
     var selection: AvatarModel? by rememberSaveable { mutableStateOf(null) }
-    val pagerFeaturedState = rememberPagerState(
-        pageCount = { featuerdItems.count() }
-    )
-
-    val popularItems = rememberSaveable { AvatarModel.mocks }
 
     var categories = rememberSaveable { CharacterOption.entries }
     val pagerCategoryState = rememberPagerState(
         pageCount = { categories.count() }
     )
+
+    val state by avatarViewModel.uiState.collectAsStateWithLifecycle()
 
     Column(
         modifier = Modifier
@@ -85,135 +82,154 @@ fun ExploreScreen(
             .verticalScroll(scrollState)
             .padding(16.dp)
     ) {
-        Text(
-            text = "Featured avatars"
-        )
-        // HorizontalPager - Carousel with images
-        HorizontalPager(
-            state = pagerFeaturedState,
+        when {
+            state.isLoading -> {
+                CircularProgressIndicator()
+            }
 
-        ) { page ->
-            val item = featuerdItems[page]
-            selection = item
+            state.error != null -> {
+                Text(state.error!!)
+            }
 
-            Box(
-                Modifier
-                    .height(200.dp)
-                    .padding(horizontal = 8.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(MaterialTheme.colorScheme.surface),
-                contentAlignment = Alignment.BottomStart
-            ) {
-                ImageLoaderView(
-                    modifier = modifier
-                        .fillMaxWidth(),
-                    urlString = item.profileImageName ?: Constants.randomImageURL
+            else -> {
+                val featuerdItems = state.featuredAvatars
+                val pagerFeaturedState = rememberPagerState(
+                    pageCount = { featuerdItems.count() }
                 )
-                CompositionLocalProvider(LocalContentColor provides Color.White) {
-                    Column(
-                        modifier = modifier
-                            .fillMaxWidth()
-                            .background(brush = gradientBrush)
-                            .padding(8.dp)
+
+                val popularItems = state.popularAvatars
+
+                Text(
+                    text = "Featured avatars"
+                )
+                // HorizontalPager - Carousel with images
+                HorizontalPager(
+                    state = pagerFeaturedState,
+
+                    ) { page ->
+                    val item = featuerdItems[page]
+                    selection = item
+
+                    Box(
+                        Modifier
+                            .height(200.dp)
+                            .padding(horizontal = 8.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(MaterialTheme.colorScheme.surface),
+                        contentAlignment = Alignment.BottomStart
                     ) {
-                        Text(
-                            text = item.name ?: "",
-                            style = MaterialTheme.typography.titleMedium,
+                        ImageLoaderView(
+                            modifier = modifier
+                                .fillMaxWidth(),
+                            urlString = item.profileImageName ?: Constants.randomImageURL
                         )
-                        Text(
-                            text = item.description(),
-                            style = MaterialTheme.typography.bodyMedium,
+                        CompositionLocalProvider(LocalContentColor provides Color.White) {
+                            Column(
+                                modifier = modifier
+                                    .fillMaxWidth()
+                                    .background(brush = gradientBrush)
+                                    .padding(8.dp)
+                            ) {
+                                Text(
+                                    text = item.name ?: "",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    text = item.description(),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    repeat(pagerFeaturedState.pageCount) { index ->
+                        val selectedColor = if (pagerFeaturedState.currentPage == index) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary
+                        }
+                        Box(
+                            modifier = modifier
+                                .padding(4.dp)
+                                .height(8.dp)
+                                .width(8.dp)
+                                .clip(CircleShape)
+                                .background(selectedColor)
                         )
                     }
                 }
-            }
-        }
 
-        Row(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            repeat(pagerFeaturedState.pageCount) { index ->
-                val selectedColor = if (pagerFeaturedState.currentPage == index) {
-                    MaterialTheme.colorScheme.primary
-                } else {
-                    MaterialTheme.colorScheme.secondary
-                }
-                Box(
-                    modifier = modifier
-                        .padding(4.dp)
-                        .height(8.dp)
-                        .width(8.dp)
-                        .clip(CircleShape)
-                        .background(selectedColor)
-                )
-            }
-        }
-
-        Text("Categories")
-        HorizontalPager(
-            modifier = modifier
-                .fillMaxWidth(),
-            state = pagerCategoryState,
-            pageSize = PageSize.Fixed(180.dp)
-        ) { page ->
-            val item = categories[page]
-            val image = popularItems.firstOrNull {
-                it.characterOption == item
-            }?.profileImageName
-
-            Box(
-                Modifier
-                    .height(200.dp)
-                    .padding(end = 16.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.Transparent),
-                contentAlignment = Alignment.BottomStart
-            ) {
-                ImageLoaderView(
+                Text("Categories")
+                HorizontalPager(
                     modifier = modifier
                         .fillMaxWidth(),
-                    urlString = image ?: Constants.randomImageURL
-                )
-                Column(
-                    modifier = modifier
-                        .fillMaxWidth()
-                        .background(brush = gradientBrush)
-                        .padding(8.dp)
-                ) {
-                    Text(
-                        text = item.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = Color.White
-                    )
-                }
-            }
-        }
+                    state = pagerCategoryState,
+                    pageSize = PageSize.Fixed(180.dp)
+                ) { page ->
+                    val item = categories[page]
+                    val image = popularItems.firstOrNull {
+                        it.characterOption == item
+                    }?.profileImageName
 
-        Text(
-            modifier = modifier
-                .padding(top = 16.dp),
-            text = "Popular"
-        )
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(Color.Transparent),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Column(
-                modifier = Modifier
-            ) {
-                repeat(popularItems.size) {
-                val item = popularItems[it]
-                    CustomListCellView(
-                        profileImageName = item.profileImageName,
-                        title = item.name,
-                        subtitle = item.description()
-                    )
+                    Box(
+                        Modifier
+                            .height(200.dp)
+                            .padding(end = 16.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color.Transparent),
+                        contentAlignment = Alignment.BottomStart
+                    ) {
+                        ImageLoaderView(
+                            modifier = modifier
+                                .fillMaxWidth(),
+                            urlString = image ?: Constants.randomImageURL
+                        )
+                        Column(
+                            modifier = modifier
+                                .fillMaxWidth()
+                                .background(brush = gradientBrush)
+                                .padding(8.dp)
+                        ) {
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = Color.White
+                            )
+                        }
+                    }
+                }
+
+                Text(
+                    modifier = modifier
+                        .padding(top = 16.dp),
+                    text = "Popular"
+                )
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Transparent),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                    ) {
+                        repeat(popularItems.size) {
+                            val item = popularItems[it]
+                            CustomListCellView(
+                                profileImageName = item.profileImageName,
+                                title = item.name,
+                                subtitle = item.description()
+                            )
+                        }
+                    }
                 }
             }
         }
